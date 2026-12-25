@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>正誤判定</title>
+  <link rel="icon" href="favicon.ico">
+  <meta name="description" content="指定された単語の正誤を判定するシンプルなWebページです。">
+
+  <!-- OGPタグ -->
+  <meta property="og:title" content="正誤判定">
+  <meta property="og:description" content="指定された単語の正誤を判定するシンプルなWebページです。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+
+  <!-- 構造化データ（JSON-LD） -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "正誤判定",
+    "description": "入力された単語の正誤を判定し、一致する画面へ遷移させるWebアプリケーション",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "All",
+    "inLanguage": "ja"
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-main: #111111;
+      --hover-bg: #262626;
+      --error-color: #C81E1E;
+      --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 24px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
+      padding: 0 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text-main);
+      background-color: var(--bg-color);
+      border: 1px solid var(--text-main);
+      border-radius: 0;
+    }
+
+    input[type="text"]:focus-visible {
+      outline: 2px solid var(--text-main);
+      outline-offset: 2px;
+    }
+
+    button,
+    .x-share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 48px;
+      padding: 0 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      text-decoration: none;
+      color: var(--bg-color);
+      background-color: var(--text-main);
+      border: 1px solid var(--text-main);
+      border-radius: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover,
+    .x-share-link:hover {
+      background-color: var(--hover-bg);
+    }
+
+    button:focus-visible,
+    .x-share-link:focus-visible {
+      outline: 2px solid var(--text-main);
+      outline-offset: 2px;
+    }
+
+    .error-text {
+      margin-top: 10px;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--error-color);
+      display: none;
+    }
+
+    .error-text.is-visible {
+      display: block;
+    }
+
+    .result-section {
+      display: none;
+    }
+
+    .result-section.is-active {
+      display: block;
+    }
+
+    .result-section h2 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--text-main);
+    }
+
+    .result-body {
+      margin-bottom: 24px;
+      font-size: 1rem;
+    }
+
+    .result-body p {
+      margin-bottom: 12px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .x-share-link.is-hidden {
+      display: none;
+    }
+
+    .back-button {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      height: 48px;
+      padding: 0 20px;
+      font-size: 0.9375rem;
+    }
+
+    .back-button:hover {
+      background-color: var(--text-main);
+      color: var(--bg-color);
+    }
+
+    @media (max-width: 400px) {
+      .form-row {
+        flex-direction: column;
+      }
+      button,
+      .x-share-link {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="gate-section">
+      <h1>正誤判定</h1>
+      <form id="judge-form" novalidate>
+        <div class="form-row">
+          <input
+            type="text"
+            id="word-input"
+            name="word"
+            aria-label="ひらがなで入力"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          >
+          <button type="submit">判定</button>
+        </div>
+        <p id="error-message" class="error-text" role="alert">不正解</p>
+      </form>
+    </section>
+
+    <section id="result-section" class="result-section" tabindex="-1">
+      <h2 id="result-title"></h2>
+      <div id="result-body" class="result-body"></div>
+      <div class="result-actions">
+        <a
+          id="x-share-link"
+          class="x-share-link is-hidden"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Xにポスト</a>
+        <button type="button" id="back-button" class="back-button">戻る</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PBKDF2_ITERATIONS = 150000;
+
+    // 入力文字列の正規化（前後空白除去・全角半角統一・カタカナひらがな統一・小文字統一）
+    function normalizeText(str) {
+      return str
+        .trim()
+        .normalize('NFKC')
+        .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+        .toLowerCase();
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    // 入力単語から AES-GCM 鍵を導出
+    async function deriveKey(word, saltBytes) {
+      const encoder = new TextEncoder();
+      const normalized = normalizeText(word);
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(normalized),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+
+      return crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: saltBytes,
+          iterations: PBKDF2_ITERATIONS,
+          hash: 'SHA-256'
+        },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    // 暗号文生成用ヘルパー（開発者ツールから実行して ENCRYPTED_PAGES に登録する）
+    async function encryptPayload(word, payload) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(word, salt);
+      const encoded = new TextEncoder().encode(JSON.stringify(payload));
+      const cipherBuffer = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        encoded
+      );
+
+      return {
+        salt: bytesToBase64(salt),
+        iv: bytesToBase64(iv),
+        data: bytesToBase64(new Uint8Array(cipherBuffer))
+      };
+    }
+
+    // 復号（認証タグ不一致＝不正解時は null を返す）
+    async function decryptPayload(word, entry) {
+      try {
+        const salt = base64ToBytes(entry.salt);
+        const iv = base64ToBytes(entry.iv);
+        const data = base64ToBytes(entry.data);
+        const key = await deriveKey(word, salt);
+        const plainBuffer = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          data
+        );
+        return JSON.parse(new TextDecoder().decode(plainBuffer));
+      } catch {
+        return null;
+      }
+    }
+
+    // 正解ごとの暗号化ペイロード一覧
+    // payload 形式: { title: string, html: string, tweetText: string, tweetUrl?: string }
+    // ※ ソース内に平文の画面テキスト・投稿文は残らない
+    const ENCRYPTED_PAGES = [{
+    "salt": "F+FqgyuO7ZGqXeBm6MViEg==",
+    "iv": "YB2Ec8ZhZN8N/EGN",
+    "data": "GdRqCbPOUXu96TCfURgGrRdiRGKM3bCzfEkxHWJdLkH9Uz5fkcJH2V3kADhfZhYR3FIemuBL57CHpsIA7P4bcfA6QO3pjVi8lwiykF9AQiC7pQ2hZQWfZWYiFrvGkCBEVAqWffmM/hZlSuoRUh72/95hKjnl5/ZgnyMiF1Nejk6PSCk3Yrov9mpoKv5xhiGENnJMWqfR1IhD9Lx+h1uEyCsWskGN5ikBKB8dwPGUDLAySD8="
+	},{
+    "salt": "pIiMMAyPV5ZIWZBLUWSG+Q==",
+    "iv": "GqLY2iiKQqOBl9X7",
+    "data": "7FWDvXLg5HUvziuG7vcLX3z2szABEDvScIejAZ6ncyzYjRtH3Byb5BT+7bSR6fTc7w2Ezd0hqPTn9hkM0j+UBsaOdyDA3qhPpI0vaYW8+8WGi4GijbeDOdWSisyOzNW13LzJXXdu+RalbVxUQ3ylYp2UHuMot5ziEK6t5m2WsT42Hov90hqC/jusXxMeD/TuTgyKhxv0f7rYDV0yNP+nr8q7gE1xFR7SqA3WjBhwGoZ4TQNhIPfHdxgvrnageNfO4lc9ecvh6v4lOyn5ilnwjdm33vMd+kTvl95Ivky6BsdBRDphlw=="
+	}
+      // 例: encryptPayload("さくら", { title: "画面1", html: "<p>正解1</p>", tweetText: "画面1に到達しました" })
+    ];
+
+    const gateSection = document.getElementById('gate-section');
+    const resultSection = document.getElementById('result-section');
+    const form = document.getElementById('judge-form');
+    const wordInput = document.getElementById('word-input');
+    const errorMessage = document.getElementById('error-message');
+    const resultTitle = document.getElementById('result-title');
+    const resultBody = document.getElementById('result-body');
+    const xShareLink = document.getElementById('x-share-link');
+    const backButton = document.getElementById('back-button');
+
+    function buildTweetIntentUrl(payload) {
+      if (!payload.tweetText) return '';
+      const params = new URLSearchParams();
+      params.set('text', payload.tweetText);
+      if (payload.tweetUrl) {
+        params.set('url', payload.tweetUrl);
+      }
+      return `https://twitter.com/intent/tweet?${params.toString()}`;
+    }
+
+    function showError() {
+      errorMessage.classList.add('is-visible');
+      wordInput.focus();
+    }
+
+    wordInput.addEventListener('input', () => {
+      errorMessage.classList.remove('is-visible');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawValue = wordInput.value;
+
+      if (!rawValue.trim()) {
+        showError();
+        return;
+      }
+
+      let matched = null;
+      for (const entry of ENCRYPTED_PAGES) {
+        const decrypted = await decryptPayload(rawValue, entry);
+        if (decrypted) {
+          matched = decrypted;
+          break;
+        }
+      }
+
+      if (!matched) {
+        showError();
+        return;
+      }
+
+      errorMessage.classList.remove('is-visible');
+      resultTitle.textContent = matched.title || '';
+      resultBody.innerHTML = matched.html || '';
+
+      const shareUrl = buildTweetIntentUrl(matched);
+      if (shareUrl) {
+        xShareLink.href = shareUrl;
+        xShareLink.classList.remove('is-hidden');
+      } else {
+        xShareLink.href = '#';
+        xShareLink.classList.add('is-hidden');
+      }
+
+      gateSection.style.display = 'none';
+      resultSection.classList.add('is-active');
+      resultSection.focus();
+    });
+
+    backButton.addEventListener('click', () => {
+      resultSection.classList.remove('is-active');
+      resultTitle.textContent = '';
+      resultBody.innerHTML = '';
+      xShareLink.href = '#';
+      xShareLink.classList.add('is-hidden');
+      gateSection.style.display = 'block';
+      wordInput.value = '';
+      wordInput.focus();
+    });
+
+    // コンソールから暗号文を生成するための公開ヘルパー
+    window.encryptJudgePage = encryptPayload;
+  </script>
+</body>
+</html>
